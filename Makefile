@@ -1,7 +1,10 @@
+CXX = g++
+CXXFLAGS = -std=c++11 -g -Wall
+
 producer:
-	g++ -o producer producer.cpp
+	@$(CXX) $(CXXFLAGS) -o producer producer.cpp
 consumer:
-	g++ -o consumer consumer.cpp
+	@$(CXX) $(CXXFLAGS) -o consumer consumer.cpp
 
 clean:
-	@rm producer consumer
+	@rm -f producer consumer
