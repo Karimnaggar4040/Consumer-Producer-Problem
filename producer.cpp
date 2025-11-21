@@ -52,17 +52,17 @@ void semSignal(int semid, int sem_index) {
 
 void print_current_time() {
     struct timespec time_;
-    // 1. Get the time (Seconds + Nanoseconds)
+    // Get the time (Seconds + Nanoseconds)
     clock_gettime(CLOCK_REALTIME, &time_);
 
-    // 2. Convert seconds to calendar time
+    // Convert seconds to calendar time
     struct tm *tm_info = localtime(&time_.tv_sec);
 
-    // 3. Calculate milliseconds (1,000,000 nanosec = 1 millisec)
+    // Calculate milliseconds (1,000,000 nanosec = 1 millisec)
     int millisec = (int)(time_.tv_nsec / 1000000);
 
-    // 4. Print formatted output: [MM/DD/YYYY HH:MM:SS.msec]
-    // Note: tm_year is years since 1900, tm_mon is 0-11
+    // Print formatted output: [MM/DD/YYYY HH:MM:SS.msec]
+    // tm_year is years since 1900, tm_mon is 0-11
     char buffer[30];
     strftime(buffer, 30, "%m/%d/%Y %H:%M:%S", tm_info);
 
@@ -78,7 +78,21 @@ void producer(int shm_id, int sem_id, char *args[]) {
     double std_dev = std::stod(args[3]);
     int sleep_time = std::stoi(args[4]);
     int buffer_size = std::stoi(args[5]);
-    double variance = std_dev * std_dev;
+
+    // ===> VALIDATION CHECK
+    // Check the buffer size inputed by the user
+    size_t supposed_size = (2 * sizeof(int)) + (buffer_size * sizeof(struct commodity));
+    struct shmid_ds shm_info;
+    // IPC_STAT asks the OS for details about this memory segment
+    if (shmctl(shm_id, IPC_STAT, &shm_info) == -1) {
+        perror("shmctl failed");
+        exit(1);
+    }
+    size_t real_size = shm_info.shm_segsz;
+    if (real_size != supposed_size) {
+        std::cerr << "Buffer size doesn't equal the supposed one" << std::endl;
+        exit(0);
+    }
 
     // Attach the producer to the shared memory
     int *i = (int *)shmat(shm_id, NULL, 0);
